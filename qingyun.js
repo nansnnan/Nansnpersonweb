@@ -4710,6 +4710,9 @@
 
     rt.tables.forEach((table) => {
       rtClearTimer(table);
+      // 每副恢复初始座位队伍映射，避免上一副地主换人后破坏下一副的叫分颜色顺序。
+      if (!table.baseSeatPlayers) table.baseSeatPlayers = { ...table.seatPlayers };
+      table.seatPlayers = { ...table.baseSeatPlayers };
       table.phase = 'bidding';
       table.bidOrder = rotation.bidders;
       table.bidCursor = 0;

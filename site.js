@@ -1,10 +1,17 @@
 (() => {
   'use strict';
 
-  const VERSION = 'v1.0.36';
+  const VERSION = 'v1.0.37';
   window.NANSN_SITE_VERSION = VERSION;
 
   const RELEASES = [
+    {
+      version: 'v1.0.37',
+      date: '2026-12-03',
+      items: [
+        '修复所有实时比赛模拟的叫分顺序：每副固定为“蓝 红 蓝”或“红 蓝 红”，两桌顺序相反，并避免上一副换人影响下一副。'
+      ]
+    },
     {
       version: 'v1.0.36',
       date: '2026-11-22',
