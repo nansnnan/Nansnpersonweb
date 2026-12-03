@@ -1,10 +1,19 @@
 (() => {
   'use strict';
 
-  const VERSION = 'v1.0.35';
+  const VERSION = 'v1.0.36';
   window.NANSN_SITE_VERSION = VERSION;
 
   const RELEASES = [
+    {
+      version: 'v1.0.36',
+      date: '2026-11-22',
+      items: [
+        '“乐队人生游戏”恢复上线并更名为“乐队时代”，仍指向原链接 bandgame.ccwu.cc。',
+        '“其他项目”新增“高中校长模拟器”，指向 gzmn.ccwu.cc。',
+        '“其他项目”新增“日本番剧制作”，指向 nansnnan.github.io/Japanese-anime/。'
+      ]
+    },
     {
       version: 'v1.0.35',
       date: '2026-11-22',
