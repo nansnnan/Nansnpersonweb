@@ -1,10 +1,18 @@
 (() => {
   'use strict';
 
-  const VERSION = 'v1.0.38';
+  const VERSION = 'v1.0.39';
   window.NANSN_SITE_VERSION = VERSION;
 
   const RELEASES = [
+    {
+      version: 'v1.0.39',
+      date: '2026-12-04',
+      items: [
+        '小游戏新增“扫雷”，支持初级 9×9、中级 12×12、高级 16×16 三档难度。',
+        '扫雷支持首击安全、左键挖开、右键或长按插旗、计时和最佳成绩，首页小游戏区可进入。'
+      ]
+    },
     {
       version: 'v1.0.38',
       date: '2026-12-04',

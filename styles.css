@@ -3354,6 +3354,211 @@ body.modal-open {
   }
 }
 
+/* ---------- 扫雷 ---------- */
+
+.minesweeper-panel {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.minesweeper-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.minesweeper-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  flex: 1;
+}
+
+.minesweeper-stat {
+  min-width: 0;
+  padding: 8px 10px;
+  text-align: center;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.minesweeper-stat span {
+  display: block;
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.minesweeper-stat strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+
+.minesweeper-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.minesweeper-levels,
+.minesweeper-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.minesweeper-chip {
+  min-height: 32px;
+  padding: 5px 9px;
+  color: var(--text-soft);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.minesweeper-chip:hover {
+  border-color: var(--brand);
+}
+
+.minesweeper-chip.is-active {
+  color: var(--brand);
+  background: var(--brand-soft);
+  border-color: transparent;
+  font-weight: 700;
+}
+
+.minesweeper-help {
+  margin: 12px 0 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-faint);
+}
+
+.minesweeper-board {
+  --size: 9;
+  display: grid;
+  grid-template-columns: repeat(var(--size), minmax(0, 1fr));
+  gap: 2px;
+  width: 100%;
+  max-width: 580px;
+  margin: 0 auto;
+  padding: 6px;
+  aspect-ratio: 1;
+  background: #8f969e;
+  border-radius: 10px;
+  touch-action: none;
+  user-select: none;
+}
+
+.mine-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  color: #333;
+  background: linear-gradient(#d5d8dc, #b8bdc3);
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.7);
+  border-left: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 2px;
+  box-shadow: inset -1px -1px 0 rgba(0, 0, 0, 0.16);
+  font-family: inherit;
+  font-size: clamp(9px, 2.6vw, 18px);
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.1s ease, transform 0.1s ease;
+}
+
+.mine-cell:hover:not(.is-revealed) {
+  background: linear-gradient(#e2e5e8, #c6cbd0);
+}
+
+.mine-cell:active:not(.is-revealed) {
+  transform: scale(0.96);
+}
+
+.mine-cell.is-revealed {
+  background: #e8e8e8;
+  box-shadow: none;
+  cursor: default;
+}
+
+.mine-cell.is-flagged {
+  color: #c0392b;
+  background: linear-gradient(#f0e0a8, #d9c27a);
+}
+
+.mine-cell.is-mine {
+  color: #fff;
+  background: #d9534f;
+}
+
+.mine-cell.is-exploded {
+  background: #a52824;
+}
+
+.mine-cell.is-wrong {
+  color: #a52824;
+  background: #f2b8b5;
+}
+
+.mine-cell[data-number="1"] { color: #1d4ed8; }
+.mine-cell[data-number="2"] { color: #15803d; }
+.mine-cell[data-number="3"] { color: #c0392b; }
+.mine-cell[data-number="4"] { color: #4338ca; }
+.mine-cell[data-number="5"] { color: #9a3412; }
+.mine-cell[data-number="6"] { color: #0f766e; }
+.mine-cell[data-number="7"] { color: #111827; }
+.mine-cell[data-number="8"] { color: #6b7280; }
+
+.minesweeper-status {
+  min-height: 20px;
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+@media (max-width: 480px) {
+  .minesweeper-head {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .minesweeper-head .btn {
+    width: 100%;
+  }
+
+  .minesweeper-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .minesweeper-levels .minesweeper-chip {
+    flex: 1;
+  }
+
+  .minesweeper-modes {
+    width: 100%;
+  }
+
+  .minesweeper-modes .minesweeper-chip {
+    flex: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

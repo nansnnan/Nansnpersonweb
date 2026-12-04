@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>扫雷 · 南山南的个人站</title>
+  <meta name="description" content="经典扫雷小游戏，支持初级、中级、高级难度，左键挖开、右键或长按插旗，记录最佳时间。">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="tool-hero">
+    <div class="container">
+      <div class="tool-links">
+        <a class="back-link" href="index.html">← 返回首页</a>
+        <a class="back-link" href="2048.html">2048 →</a>
+      </div>
+      <h1 class="tool-title">扫雷</h1>
+      <p class="tool-subtitle">排雷 · 插旗 · 挑战最快时间</p>
+    </div>
+  </header>
+
+  <main class="container tool-main">
+    <section class="tool-panel minesweeper-panel">
+      <div class="minesweeper-head">
+        <div class="minesweeper-stats">
+          <div class="minesweeper-stat">
+            <span>剩余雷数</span>
+            <strong id="mine-count">10</strong>
+          </div>
+          <div class="minesweeper-stat">
+            <span>时间</span>
+            <strong id="mine-timer">000</strong>
+          </div>
+          <div class="minesweeper-stat">
+            <span>最佳</span>
+            <strong id="mine-best">--</strong>
+          </div>
+        </div>
+        <button id="mine-reset" class="btn btn-primary" type="button">重新开始</button>
+      </div>
+
+      <div class="minesweeper-controls">
+        <div class="minesweeper-levels" role="group" aria-label="难度">
+          <button class="minesweeper-chip is-active" type="button" data-level="beginner">初级 9×9</button>
+          <button class="minesweeper-chip" type="button" data-level="intermediate">中级 12×12</button>
+          <button class="minesweeper-chip" type="button" data-level="expert">高级 16×16</button>
+        </div>
+        <div class="minesweeper-modes" role="group" aria-label="操作模式">
+          <button id="mine-mode-reveal" class="minesweeper-chip is-active" type="button">挖开</button>
+          <button id="mine-mode-flag" class="minesweeper-chip" type="button">插旗</button>
+        </div>
+      </div>
+
+      <p class="minesweeper-help">左键挖开，右键插旗；手机可切换“插旗”模式，或长按格子插旗。</p>
+
+      <div
+        id="mine-board"
+        class="minesweeper-board"
+        role="grid"
+        aria-label="扫雷棋盘"
+        aria-describedby="mine-status"
+      ></div>
+
+      <p id="mine-status" class="minesweeper-status" role="status" aria-live="polite">点击任意格子开始，第一次点击不会踩雷。</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        <span class="site-version" data-site-version></span>
+        <button
+          class="changelog-trigger"
+          type="button"
+          data-dialog-open="changelog"
+          aria-haspopup="dialog"
+          aria-controls="changelog"
+        >更新公告</button>
+      </div>
+      <p class="footer-slogan">南山南的个人站 · 快捷 · 实用 · 贴心</p>
+    </div>
+  </footer>
+
+  <div id="changelog" class="modal" role="dialog" aria-modal="true" aria-labelledby="changelog-title" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-panel" role="document">
+      <header class="modal-head">
+        <h2 id="changelog-title" class="modal-title">更新公告</h2>
+        <button class="modal-close" type="button" aria-label="关闭更新公告" data-close>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"></path>
+          </svg>
+        </button>
+      </header>
+      <div class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="site.js"></script>
+  <script src="minesweeper.js"></script>
+</body>
+</html>
