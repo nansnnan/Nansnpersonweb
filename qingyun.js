@@ -556,50 +556,61 @@
   }
 
   function chooseBid(entry, hand, highestBid, bidIndex, reason) {
-    const highCards = hand.filter((card) => card === '2' || card === 'X' || card === 'D').length;
+    const counts = {};
+    hand.forEach((card) => {
+      counts[card] = (counts[card] || 0) + 1;
+    });
+
     const structure = handStructure(hand);
     const moves = estimateMoves(hand);
-    const desire = handPower(hand) +
-      (entry.player.strength - 70) * 0.35 +
-      (Math.random() - 0.5) * 6 +
-      highCards * 2 -
-      Math.max(0, moves - 8) * 0.5 +
-      structure.bombs * 1.5;
+    const rocket = Boolean(counts.X && counts.D);
+    const twos = counts['2'] || 0;
+    const lowSingles = Object.entries(counts).filter(([rank, count]) =>
+      count === 1 && CARD_VALUE[rank] <= 10
+    ).length;
+    const control = handControl(hand);
+    const shapeBonus = structure.sequences * 1.2 +
+      structure.pairRuns * 1.0 +
+      structure.planeRuns * 1.6;
+    const desire = handPower(hand) * 0.55 +
+      control * 4.2 +
+      Math.max(0, 12 - moves) * 0.8 +
+      shapeBonus -
+      lowSingles * 0.35 -
+      Math.max(0, structure.singles - 7) * 1.1 +
+      (entry.player.strength - 70) * 0.15 +
+      (Math.random() - 0.5) * 3;
 
     let bid = 0;
-    if (desire >= 14) bid = 3;
-    else if (desire >= 8) bid = 2;
-    else if (desire >= 2) bid = 1;
-
     let note = '';
-    if (highCards >= 4) {
+    if (desire >= 30 || (rocket && twos >= 2) || (structure.bombs > 0 && control >= 6 && moves <= 9)) {
       bid = 3;
-      note = '大牌齐全';
-    } else if (desire >= 14) {
-      note = '牌力强势';
-    } else if (moves <= 6) {
-      note = '牌型整齐';
-    } else if (structure.bombs > 0) {
-      note = '炸弹坐镇';
-    } else if (desire >= 8) {
-      note = '牌力不错';
-    } else if (desire >= 2) {
-      note = '试探叫分';
+      note = rocket ? '火箭在手' : structure.bombs > 0 ? '炸弹坐镇' : '控牌强势';
+    } else if (desire >= 18) {
+      bid = 2;
+      note = structure.singles <= 7 ? '牌型整齐' : '牌力不错';
+    } else if (desire >= 9) {
+      bid = 1;
+      note = lowSingles <= 2 ? '可跑可配' : '试探叫分';
     } else {
       note = '牌散不叫';
     }
 
     if (bidIndex === 1) {
-      if (highestBid === 2 && desire >= 8) {
-        bid = 3;
-        note = '第二家压制';
-      } else if (desire >= 6) {
-        bid = Math.max(bid, 2);
-        if (bid > 0) note = '第二家跟叫';
+      if (highestBid === 2) {
+        bid = desire >= 24 ? 3 : 0;
+        note = bid ? '第二家反超' : '跟价不划算';
+      } else if (highestBid === 1) {
+        bid = desire >= 17 ? 2 : (desire >= 9 ? 1 : 0);
+        note = bid > 1 ? '第二家跟叫' : bid ? '补一手' : '牌力不足';
       }
-      if (desire >= 11 && highestBid < 3) {
-        bid = 3;
-        note = '第二家反超';
+    } else if (bidIndex === 2) {
+      if (highestBid === 2) {
+        bid = desire >= 28 ? 3 : 0;
+        note = bid ? '末家强抢' : '跟价不划算';
+      } else if (highestBid === 1) {
+        bid = desire >= 18 ? 2 : (desire >= 9 ? 1 : 0);
+        note = bid > 1 ? '末家跟叫' : bid ? '补一手' : '牌力不足';
       }
     }
 
@@ -759,7 +770,7 @@
     return cost;
   }
 
-  function leadMoveScore(move, hand) {
+  function leadMoveScore(move, hand, context = null) {
     const remain = cardsWithout(hand, move.cards);
     const before = handStructure(hand);
     const after = handStructure(remain);
@@ -792,10 +803,11 @@
     score += structureBreakCost(before, after);
     score -= move.cards.length * 1.2;
     if (remain.length === 0) score -= 1000;
+    score += contextualMoveBonus(move, hand, context, false);
     return score;
   }
 
-  function followMoveScore(move, hand) {
+  function followMoveScore(move, hand, context = null) {
     const remain = cardsWithout(hand, move.cards);
     const before = handStructure(hand);
     const after = handStructure(remain);
@@ -810,18 +822,21 @@
     score += structureBreakCost(before, after);
     score -= move.cards.length;
     if (remain.length === 0) score -= 1000;
+    score += contextualMoveBonus(move, hand, context, true);
     return score;
   }
 
-  function pickBestMove(candidates, hand, strength, follow) {
+  function pickBestMove(candidates, hand, strength, follow, context = null) {
     const scored = candidates.map((move) => ({
       move,
-      score: follow ? followMoveScore(move, hand) : leadMoveScore(move, hand)
+      score: follow ? followMoveScore(move, hand, context) : leadMoveScore(move, hand, context)
     }));
     scored.sort((a, b) => a.score - b.score);
 
     const quality = Math.min(1, Math.max(0, (strength - 50) / 40));
-    const poolSize = Math.max(1, Math.round(4 - quality * 3));
+    let poolSize = Math.max(1, Math.round(4 - quality * 3));
+    if (context?.style === '稳健型') poolSize = Math.max(1, poolSize - 1);
+    if (context?.style === '激进型') poolSize = Math.min(3, poolSize + 1);
     const pool = scored.slice(0, Math.min(poolSize, scored.length));
     return pool[Math.floor(Math.random() * pool.length)].move;
   }
@@ -830,8 +845,159 @@
     return new Set(cards).size;
   }
 
+  function handControl(cards) {
+    const counts = {};
+    cards.forEach((card) => {
+      counts[card] = (counts[card] || 0) + 1;
+    });
+
+    let control = 0;
+    if (counts.X && counts.D) control += 3.2;
+    else {
+      if (counts.D) control += 1.5;
+      if (counts.X) control += 0.9;
+    }
+    control += Math.min(2, counts['2'] || 0) * 0.75;
+    control += Math.min(2, counts.A || 0) * 0.25;
+    Object.values(counts).forEach((count) => {
+      if (count === 4) control += 1.4;
+    });
+    return control;
+  }
+
+  function aiStyle(entry) {
+    return rtStyleBadge(entry.player);
+  }
+
+  function rtMoveContext(table, seat) {
+    const entry = table.seatPlayers[seat];
+    const order = table.turnOrder?.length ? table.turnOrder : table.activeOrder;
+    const landlordSeat = table.landlordSeat;
+    const isLandlord = Boolean(table.landlordTeam && entry.team.id === table.landlordTeam.id);
+    let role = 'landlord';
+    let partnerSeat = null;
+
+    if (!isLandlord && landlordSeat && order.includes(landlordSeat)) {
+      const landlordIndex = order.indexOf(landlordSeat);
+      const doorSeat = order[(landlordIndex - 1 + order.length) % order.length];
+      role = seat === doorSeat ? 'door' : 'runner';
+      partnerSeat = order.find((other) =>
+        other !== seat &&
+        table.seatPlayers[other] &&
+        table.seatPlayers[other].team.id === entry.team.id
+      ) || null;
+    }
+
+    const opponents = order.filter((other) =>
+      other !== seat &&
+      table.seatPlayers[other] &&
+      table.seatPlayers[other].team.id !== entry.team.id &&
+      (table.hands[other] || []).length > 0
+    );
+    const nextSeat = order[(order.indexOf(seat) + 1) % order.length];
+    const lastEntry = table.lastPlayer ? table.seatPlayers[table.lastPlayer.seat] : null;
+    const opponentLefts = opponents.map((other) => (table.hands[other] || []).length);
+
+    return {
+      table,
+      seat,
+      entry,
+      role,
+      isLandlord,
+      partnerSeat,
+      partnerLeft: partnerSeat ? (table.hands[partnerSeat] || []).length : 99,
+      opponents,
+      opponentLeft: opponentLefts.length ? Math.min(...opponentLefts) : 99,
+      nextSeat,
+      nextIsPartner: Boolean(partnerSeat && nextSeat === partnerSeat),
+      lastPlay: table.lastPlay,
+      lastEntry,
+      lastActorIsLandlord: Boolean(lastEntry && table.landlordTeam && lastEntry.team.id === table.landlordTeam.id),
+      lastLeft: lastEntry ? (table.hands[lastEntry.seat] || []).length : 99,
+      style: aiStyle(entry),
+      strength: entry.player.strength
+    };
+  }
+
+  function contextualMoveBonus(move, hand, context, follow) {
+    if (!context) return 0;
+
+    const remain = cardsWithout(hand, move.cards);
+    const afterMoves = estimateMoves(remain);
+    const top = moveTopValue(move);
+    const isBomb = move.type === 'bomb' || move.type === 'rocket';
+    const beforeControl = handControl(hand);
+    const afterControl = handControl(remain);
+    let score = 0;
+
+    if (remain.length === 0) return -10000;
+    if (afterMoves <= 1) score -= 30;
+    else if (afterMoves === 2) score -= 7;
+
+    if (!isBomb && afterMoves > 1) {
+      score += Math.max(0, beforeControl - afterControl) * 7;
+    }
+
+    if (isBomb) {
+      const urgent = context.opponentLeft <= 2 ||
+        (context.role !== 'landlord' && context.partnerLeft <= 2) ||
+        hand.length <= 5 ||
+        follow && (context.lastPlay?.type === 'bomb' || context.lastPlay?.type === 'rocket');
+      if (!urgent) score += 20;
+      if (context.style === '稳健型') score += 8;
+      if (context.style === '激进型') score -= 8;
+    }
+
+    if (!follow) {
+      if (move.cards.length >= 5) score -= 7;
+      if (['straight', 'stra-pair', 'plane1', 'plane2', 'plane'].includes(move.type)) score -= 5;
+      if (move.type === 'single' && top <= 10 && hand.length > 8) score += 4;
+      if (move.type === 'pair' && top <= 9 && hand.length > 8) score += 3;
+
+      if (context.role === 'landlord' && context.opponentLeft === 1) {
+        if (move.type === 'single') score += 28;
+        else score -= 4;
+      } else if (context.role === 'landlord' && context.opponentLeft === 2 && move.type === 'pair') {
+        score += 16;
+      }
+
+      if (context.role !== 'landlord' && context.partnerLeft === 1 && context.nextIsPartner) {
+        if (move.type === 'single') score -= 8;
+        else score += 8;
+      }
+    } else {
+      const lastTop = context.lastPlay ? moveTopValue(context.lastPlay) : 0;
+      const over = top - lastTop;
+
+      if (!isBomb && context.role !== 'door' && over > 5 && context.opponentLeft > 3) {
+        score += 6;
+      }
+
+      if (context.role === 'door' && context.lastActorIsLandlord) {
+        if (move.type === 'single') {
+          if (top >= 11 && top <= 13) score -= 10;
+          else if (top < 11) score += 5;
+          else if (top >= 16) score += 3;
+        } else if (move.type === 'pair') {
+          if (top >= 9 && top <= 12) score -= 8;
+          else if (top < 9) score += 4;
+          else if (top >= 16) score += 2;
+        }
+      }
+
+      if (context.role === 'runner' && context.lastActorIsLandlord && move.type === 'single' && top <= 11) {
+        score -= 2;
+      }
+    }
+
+    if (context.style === '控制型' && afterMoves <= 2) score -= 3;
+    if (context.style === '激进型' && (isBomb || move.cards.length >= 5)) score -= 3;
+    return score;
+  }
+
   function selectMoveByRules(table, seat, hand, moves, nextSeat, reason) {
     const entry = table.seatPlayers[seat];
+    const context = rtMoveContext(table, seat);
 
     if (!table.lastPlay) {
       let leadMoves = moves;
@@ -861,12 +1027,24 @@
         }
       }
 
-      const opponents = table.activeOrder.filter((other) =>
-        other !== seat &&
-        table.seatPlayers[other].team.id !== entry.team.id &&
-        (table.hands[other] || []).length > 0
-      );
+      const opponents = context.opponents;
       const danger = opponents.some((other) => table.hands[other].length <= 2);
+      const opponentOne = opponents.some((other) => table.hands[other].length === 1);
+
+      if (opponentOne && !(context.nextIsPartner && context.partnerLeft === 1)) {
+        const nonSingles = leadMoves.filter((move) => move.type !== 'single');
+        if (nonSingles.length > 0) {
+          leadMoves = nonSingles;
+          if (reason) reason.text = '对手报单，避开单张';
+        } else {
+          const singles = leadMoves.filter((move) => move.type === 'single');
+          singles.sort((a, b) => moveTopValue(b) - moveTopValue(a));
+          if (singles.length > 0) {
+            if (reason) reason.text = '只能出单，顶大牌';
+            return singles[0];
+          }
+        }
+      }
 
       if (danger) {
         const bombs = leadMoves.filter((move) => move.type === 'bomb' || move.type === 'rocket');
@@ -889,9 +1067,13 @@
       }
 
       if (reason && !reason.text) {
-        reason.text = hand.length <= 6 ? '残局整理手数' : '弱牌开路';
+        reason.text = hand.length <= 6
+          ? '残局整理手数'
+          : context.role === 'landlord'
+            ? '地主整理手牌'
+            : context.role === 'door' ? '门板试探地主' : '顺跑位开路';
       }
-      return pickBestMove(leadMoves, hand, entry.player.strength, false);
+      return pickBestMove(leadMoves, hand, entry.player.strength, false, context);
     }
 
     let candidates = moves.filter((move) => beats(table.lastPlay, move));
@@ -901,7 +1083,7 @@
     }
     if (!table.lastPlayer) {
       if (reason) reason.text = '正常跟牌';
-      return pickBestMove(candidates, hand, entry.player.strength, true);
+      return pickBestMove(candidates, hand, entry.player.strength, true, context);
     }
 
     const lastEntry = table.seatPlayers[table.lastPlayer.seat];
@@ -926,7 +1108,7 @@
         return null;
       }
 
-      const best = pickBestMove(nonBomb, hand, entry.player.strength, true);
+      const best = pickBestMove(nonBomb, hand, entry.player.strength, true, context);
       if (!best) {
         if (reason) reason.text = '不抢队友牌权';
         return null;
@@ -970,12 +1152,19 @@
         if (reason) reason.text = '对手临门，顶大牌';
         return normal[0];
       }
-      if (reason) reason.text = '压住敌方牌权';
-      return pickBestMove(normal, hand, entry.player.strength, true);
+      if (reason) {
+        reason.text = context.role === 'door' && context.lastActorIsLandlord
+          ? '门板顶牌，压制地主'
+          : context.role === 'runner' && context.lastActorIsLandlord
+            ? '顺跑位跟牌，保存牌力'
+            : '压住敌方牌权';
+      }
+      return pickBestMove(normal, hand, entry.player.strength, true, context);
     }
 
     const lastValue = moveTopValue(table.lastPlay);
     const allowBomb = lastLeft <= 3 ||
+      context.opponentLeft <= 2 ||
       table.lastCards.length > 3 ||
       lastValue >= 14 ||
       hand.length <= 6 ||
@@ -996,11 +1185,11 @@
     return selectMoveByRules(table, seat, hand, moves, rtNextSeat, reason);
   }
 
-  function bestScoredMove(candidates, hand, follow, randomness = 0) {
+  function bestScoredMove(candidates, hand, follow, randomness = 0, context = null) {
     if (candidates.length === 0) return null;
     const scored = candidates.map((move) => ({
       move,
-      score: follow ? followMoveScore(move, hand) : leadMoveScore(move, hand)
+      score: follow ? followMoveScore(move, hand, context) : leadMoveScore(move, hand, context)
     }));
     scored.sort((a, b) => a.score - b.score);
     if (scored.length > 1 && Math.random() < randomness) {
@@ -1096,12 +1285,13 @@
 
     const hand = table.hands[seat];
     const lastPlay = table.lastPlay;
+    const context = rtMoveContext(table, seat);
     let options = [];
     const legal = lastPlay ? moves.filter((move) => beats(lastPlay, move)) : moves;
 
     const scored = legal.map((move) => ({
       move,
-      score: lastPlay ? followMoveScore(move, hand) : leadMoveScore(move, hand)
+      score: lastPlay ? followMoveScore(move, hand, context) : leadMoveScore(move, hand, context)
     }));
     scored.sort((a, b) => a.score - b.score);
     options = scored.slice(0, 3).map((entry) => entry.move);
@@ -1128,9 +1318,19 @@
     });
 
     if (reason) {
-      if (!bestMove) reason.text = '推演后选择不出，保留牌权';
-      else if (bestMove.cards.length === hand.length) reason.text = '一手走完';
-      else reason.text = '推演后选择胜率更高的牌';
+      if (!bestMove) {
+        reason.text = '推演后选择不出，保留牌权';
+      } else if (bestMove.cards.length === hand.length) {
+        reason.text = '一手走完';
+      } else if (context.role === 'door' && context.lastActorIsLandlord) {
+        reason.text = '门板顶牌，推演胜率更高的选择';
+      } else if (context.role === 'runner' && context.lastActorIsLandlord) {
+        reason.text = '顺跑位跟牌，推演保存牌力';
+      } else if (context.role === 'landlord') {
+        reason.text = '地主推演后整理手牌';
+      } else {
+        reason.text = '推演后选择胜率更高的牌';
+      }
     }
 
     return bestMove;
